@@ -138,3 +138,38 @@ body {
   transition: color 0.15s ease;
 }
 .nav-link-dark:hover { color: rgba(255,255,255,0.9); }
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.animate-marquee { animation: marquee 30s linear infinite; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-8px); }
+}
+.animate-float         { animation: float 5s ease-in-out infinite; }
+.animate-float-delay   { animation: float 5s ease-in-out 1.8s infinite; }
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow { animation: spin-slow 1.6s linear infinite; }
+
+@keyframes slide-in {
+  from { transform: translateX(-100%); opacity: 0; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+.animate-slide-in { animation: slide-in 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+
+/* Landing page nav link pill */
+.landing-link {
+  color: rgba(255,255,255,0.52);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.landing-link:hover {
+  color: rgba(255,255,255,0.95);
+  background: rgba(255,255,255,0.08);
+  box-shadow: 0 0 16px rgba(129,140,248,0.12);
+}
