@@ -53,13 +53,18 @@ export async function updateSession(request: NextRequest) {
   const isAuthRoute = pathname.startsWith("/auth")
   const isPublicRoute = pathname === "/" || isAuthRoute
 
+  // Only the entry auth pages bounce an already-signed-in user into the app.
+  // Callback / set-password / confirm must stay reachable *with* a session so
+  // an invited user can finish onboarding (verify link → set their password).
+  const isEntryAuthRoute = pathname === "/auth/login" || pathname === "/auth/register"
+
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = "/auth/login"
     return NextResponse.redirect(url)
   }
 
-  if (user && isAuthRoute) {
+  if (user && isEntryAuthRoute) {
     // Superadmins belong in the control panel, not the main app
     const { data: sa } = await supabase
       .from("superadmins")
