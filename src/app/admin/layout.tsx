@@ -1,28 +1,19 @@
 import React from "react"
 import { redirect } from "next/navigation"
-import { LayoutDashboard, Users, BarChart3, Settings } from "lucide-react"
-import { createClient } from "@/lib/supabase/server"
+import { Users, BarChart3, Settings } from "lucide-react"
 import { Sidebar } from "@/components/shared/navbar"
 import { getBrandVars } from "@/lib/brand"
+import { getProfile } from "@/lib/auth"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  // getProfile enforces the host↔org binding (wrong_workspace / suspended / etc.)
+  const { profile } = await getProfile()
 
-  if (!user) redirect("/auth/login")
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*, company:companies(*)")
-    .eq("id", user.id)
-    .single()
-
-  if (!profile || profile.role !== "admin") redirect("/worker")
+  if (profile.role !== "admin") redirect("/worker")
 
   const navItems = [
-    { href: "/admin", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
-    { href: "/admin/users", label: "Team", icon: <Users className="h-4 w-4" /> },
     { href: "/admin/reports", label: "Reports", icon: <BarChart3 className="h-4 w-4" /> },
+    { href: "/admin/users", label: "Team", icon: <Users className="h-4 w-4" /> },
     { href: "/admin/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
   ]
 

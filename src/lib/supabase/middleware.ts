@@ -1,13 +1,31 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request })
+/** Hard timeout for every network call made from the proxy so a slow upstream
+ *  can never stall page loads. Fails toward "unauthenticated". */
+export const PROXY_FETCH_TIMEOUT_MS = 3000
 
+export function timeoutFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), PROXY_FETCH_TIMEOUT_MS)
+  return fetch(input, { ...init, signal: controller.signal }).finally(() =>
+    clearTimeout(timer)
+  )
+}
+
+/** Builds a request-scoped Supabase client for the proxy, with session
+ *  auto-refresh disabled and a bounded fetch. */
+export function createProxyClient(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { fetch: timeoutFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll()
@@ -22,6 +40,12 @@ export async function updateSession(request: NextRequest) {
       },
     }
   )
+  return { supabase, getResponse: () => supabaseResponse }
+}
+
+/** Standard session refresh + unauthenticated redirect for app routes. */
+export async function updateSession(request: NextRequest) {
+  const { supabase, getResponse } = createProxyClient(request)
 
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -49,7 +73,6 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    // Only redirect users who have a fully set-up profile with a company
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, company_id")
@@ -58,14 +81,12 @@ export async function updateSession(request: NextRequest) {
 
     if (profile?.company_id) {
       const url = request.nextUrl.clone()
-      url.pathname = profile.role === "admin" ? "/admin" : "/worker"
+      url.pathname = profile.role === "admin" ? "/admin/reports" : "/worker"
       return NextResponse.redirect(url)
     }
 
-    // No usable profile — let them reach the auth page so they can sign in
-    // with a different account or sign up properly
-    return supabaseResponse
+    return getResponse()
   }
 
-  return supabaseResponse
+  return getResponse()
 }

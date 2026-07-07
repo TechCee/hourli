@@ -64,7 +64,7 @@ export function Sidebar({ profile, company, navItems }: SidebarProps) {
       {/* Logo area */}
       <div className="relative z-10 flex h-[68px] shrink-0 items-center justify-between border-b px-4" style={{ borderColor: "var(--border)" }}>
         <Link
-          href={profile.role === "admin" ? "/admin" : "/worker"}
+          href={profile.role === "admin" ? "/admin/reports" : "/worker"}
           onClick={onClose}
           className="flex items-center gap-3"
         >
@@ -252,7 +252,7 @@ export function Sidebar({ profile, company, navItems }: SidebarProps) {
           <Menu className="h-5 w-5" />
         </button>
 
-        <Link href={profile.role === "admin" ? "/admin" : "/worker"}>
+        <Link href={profile.role === "admin" ? "/admin/reports" : "/worker"}>
           {logoNode}
         </Link>
 

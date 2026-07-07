@@ -1,7 +1,8 @@
 "use client"
 import { useState, useMemo } from "react"
-import { Download, Search, Filter } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Download, Search, Filter, Users, Clock, TrendingUp, Activity } from "lucide-react"
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -10,7 +11,24 @@ import { formatDate, formatHours } from "@/lib/utils"
 import { exportToPdf, exportToCsv } from "@/lib/export"
 import type { Company } from "@/lib/types"
 
-export function ReportsView({ entries, company }: { entries: any[]; company: Company | null }) {
+interface Overview {
+  totalUsers: number
+  totalHoursThisMonth: number
+  totalHoursToday: number
+  activeUsersToday: number
+  topWorkers: { profile: any; hours: number }[]
+  hoursPerDay: { date: string; hours: number }[]
+}
+
+export function ReportsView({
+  entries,
+  company,
+  overview,
+}: {
+  entries: any[]
+  company: Company | null
+  overview?: Overview
+}) {
   const [search, setSearch] = useState("")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
@@ -28,6 +46,20 @@ export function ReportsView({ entries, company }: { entries: any[]; company: Com
   }, [entries, search, dateFrom, dateTo])
 
   const totalHours = filtered.reduce((s, e) => s + e.hours, 0)
+
+  const statCards = overview
+    ? [
+        { label: "Team members", value: overview.totalUsers, icon: Users, color: "#6366f1", bg: "rgba(99,102,241,0.1)" },
+        { label: "Hours this month", value: formatHours(overview.totalHoursThisMonth), icon: TrendingUp, color: "#10b981", bg: "rgba(16,185,129,0.1)" },
+        { label: "Hours today", value: formatHours(overview.totalHoursToday), icon: Clock, color: "#f59e0b", bg: "rgba(245,158,11,0.1)" },
+        { label: "Active today", value: overview.activeUsersToday, icon: Activity, color: "#ec4899", bg: "rgba(236,72,153,0.1)" },
+      ]
+    : []
+  const chartData = (overview?.hoursPerDay || []).map((d) => ({
+    date: new Date(d.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }),
+    hours: d.hours,
+  }))
+  const maxWorkerHours = Math.max(...(overview?.topWorkers || []).map((w) => w.hours), 1)
 
   async function handleExportPdf() {
     setExporting(true)
@@ -68,6 +100,97 @@ export function ReportsView({ entries, company }: { entries: any[]; company: Com
           </Button>
         </div>
       </div>
+
+      {/* Overview (moved from the former admin dashboard) */}
+      {overview && (
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {statCards.map((c) => (
+              <Card key={c.label}>
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>{c.label}</p>
+                      <p className="mt-2 text-2xl font-black" style={{ color: "var(--foreground)" }}>{c.value}</p>
+                    </div>
+                    <div className="rounded-xl p-2.5" style={{ background: c.bg }}>
+                      <c.icon className="h-5 w-5" style={{ color: c.color }} />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {/* Hours over the last 30 days */}
+            <Card className="lg:col-span-2">
+              <CardContent className="p-4">
+                <p className="mb-4 text-sm font-semibold" style={{ color: "var(--foreground)" }}>Hours logged · last 30 days</p>
+                {chartData.length === 0 ? (
+                  <div className="flex h-[220px] items-center justify-center text-sm" style={{ color: "var(--muted-foreground)" }}>
+                    No hours logged yet
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={220}>
+                    <AreaChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="reportsHours" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.35} />
+                          <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="date" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+                      <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={40} />
+                      <Tooltip
+                        contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 12 }}
+                        labelStyle={{ color: "var(--foreground)" }}
+                      />
+                      <Area type="monotone" dataKey="hours" stroke="var(--primary)" strokeWidth={2} fill="url(#reportsHours)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Top workers */}
+            <Card>
+              <CardContent className="p-4">
+                <p className="mb-4 text-sm font-semibold" style={{ color: "var(--foreground)" }}>Top workers · last 30 days</p>
+                {overview.topWorkers.length === 0 ? (
+                  <div className="flex h-[220px] items-center justify-center text-sm" style={{ color: "var(--muted-foreground)" }}>
+                    No activity yet
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {overview.topWorkers.map((w) => {
+                      const initials = w.profile?.full_name?.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase() || "?"
+                      return (
+                        <div key={w.profile?.id} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Avatar className="h-6 w-6 shrink-0">
+                                <AvatarFallback className="text-[10px] font-bold" style={{ background: "color-mix(in oklch, var(--primary) 15%, transparent)", color: "var(--primary)" }}>
+                                  {initials}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="truncate text-xs font-medium" style={{ color: "var(--foreground)" }}>{w.profile?.full_name}</span>
+                            </div>
+                            <Badge variant="secondary" className="shrink-0 font-mono text-[10px]">{formatHours(w.hours)}</Badge>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--muted)" }}>
+                            <div className="h-full rounded-full" style={{ width: `${(w.hours / maxWorkerHours) * 100}%`, background: "var(--primary)" }} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
 
       {/* Filters */}
       <Card>

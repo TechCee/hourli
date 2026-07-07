@@ -1,19 +1,29 @@
 "use client"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { Suspense, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export default function ControlLoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <ControlLoginForm />
+    </Suspense>
+  )
+}
+
+function ControlLoginForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState(
+    searchParams.get("denied") ? "Access denied. This portal is restricted." : ""
+  )
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -29,16 +39,12 @@ export default function ControlLoginPage() {
       return
     }
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setError("Authentication failed."); setLoading(false); return }
+    // Ask the server whether this account is a platform admin (covers
+    // ADMIN_EMAILS, superadmins and platform_admins).
+    const res = await fetch("/api/control/whoami", { cache: "no-store" })
+    const { admin } = await res.json()
 
-    const { data: sa } = await supabase
-      .from("superadmins")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle()
-
-    if (!sa) {
+    if (!admin) {
       await supabase.auth.signOut()
       setError("Access denied. This portal is restricted.")
       setLoading(false)

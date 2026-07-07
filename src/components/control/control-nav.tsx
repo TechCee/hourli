@@ -1,7 +1,7 @@
 "use client"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ShieldCheck, LogOut, Building2, LayoutDashboard } from "lucide-react"
+import { ShieldCheck, LogOut, Building2, LayoutDashboard, Rocket, Users } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 
 export function ControlNav({ userEmail }: { userEmail: string }) {
@@ -31,6 +31,8 @@ export function ControlNav({ userEmail }: { userEmail: string }) {
           {[
             { href: "/control", label: "Dashboard", icon: LayoutDashboard },
             { href: "/control/companies", label: "Companies", icon: Building2 },
+            { href: "/control/deployments", label: "Deployments", icon: Rocket },
+            { href: "/control/users", label: "Users", icon: Users },
           ].map(({ href, label, icon: Icon }) => (
             <Link
               key={href}

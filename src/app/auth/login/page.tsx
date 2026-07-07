@@ -42,7 +42,7 @@ export default function LoginPage() {
       return
     }
 
-    router.push(profile.role === "admin" ? "/admin" : "/worker")
+    router.push(profile.role === "admin" ? "/admin/reports" : "/worker")
     router.refresh()
   }
 

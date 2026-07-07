@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { isPlatformAdminUser } from "@/lib/control-auth"
 import { ControlNav } from "@/components/control/control-nav"
 
 export const metadata = { title: "Hourli Control Panel" }
@@ -9,14 +10,7 @@ export default async function ControlLayout({ children }: { children: React.Reac
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect("/control/login")
-
-  const { data: sa } = await supabase
-    .from("superadmins")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle()
-
-  if (!sa) redirect("/control/login")
+  if (!(await isPlatformAdminUser(supabase, user))) redirect("/control/login?denied=1")
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
