@@ -83,6 +83,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.app-shell-content {
+  transition: padding-left 0.2s ease;
+}
+
+@media (min-width: 64rem) {
+  .app-shell-content {
+    padding-left: var(--app-sidebar-width, 268px);
+  }
+}
+
 * {
   border-color: var(--border);
 }

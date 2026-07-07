@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen" style={{ background: bgColor, ...brandVars }}>
       <Sidebar profile={profile} company={profile.company} navItems={navItems} />
-      <div className="lg:pl-[240px] pt-14 lg:pt-0">
+      <div className="app-shell-content pt-14 lg:pt-0">
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>

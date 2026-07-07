@@ -23,7 +23,7 @@ export default async function WorkerLayout({ children }: { children: React.React
   return (
     <div className="min-h-screen" style={{ background: bgColor, ...brandVars }}>
       <Sidebar profile={profile} company={profile.company} navItems={navItems} />
-      <div className="lg:pl-[240px] pt-14 lg:pt-0">
+      <div className="app-shell-content pt-14 lg:pt-0">
         <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
           {children}
         </main>

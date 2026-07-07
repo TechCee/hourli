@@ -1,21 +1,55 @@
 "use client"
 import { useState } from "react"
-import { Loader2, CheckCircle2, Plus, Minus } from "lucide-react"
+import { Loader2, CheckCircle2, Plus, Minus, Timer, Clock3 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import type { TimeEntry } from "@/lib/types"
+
+type ExistingTimeEntry = Pick<TimeEntry, "id" | "hours" | "description" | "project">
 
 interface LogHoursFormProps {
   userId: string
   companyId: string
   fullName: string
-  existingEntry: any | null
+  existingEntry: ExistingTimeEntry | null
 }
 
 const quickPicks = [4, 6, 7.5, 8, 9, 10]
+type TimeMode = "quick" | "custom"
+
+function decimalToTimeParts(value: string | number | null | undefined) {
+  const parsed = typeof value === "number" ? value : parseFloat(value || "")
+  const totalMinutes = Number.isFinite(parsed) ? Math.round(parsed * 60) : 480
+  return {
+    hours: Math.floor(totalMinutes / 60).toString(),
+    minutes: (totalMinutes % 60).toString(),
+  }
+}
+
+function timePartsToDecimal(hours: string, minutes: string) {
+  const h = parseInt(hours || "0", 10)
+  const m = parseInt(minutes || "0", 10)
+  const totalMinutes = Math.max(0, h * 60 + m)
+  return Number((totalMinutes / 60).toFixed(2))
+}
+
+function formatTimePreview(totalHours: number) {
+  const totalMinutes = Math.round(totalHours * 60)
+  const h = Math.floor(totalMinutes / 60)
+  const m = totalMinutes % 60
+  if (h > 0 && m > 0) return `${h}h ${m}m`
+  if (h > 0) return `${h}h`
+  return `${m}m`
+}
 
 export function LogHoursForm({ userId, companyId, fullName, existingEntry }: LogHoursFormProps) {
   const today = new Date().toISOString().split("T")[0]
+  const initialHours = existingEntry?.hours?.toString() || "8"
+  const initialCustomTime = decimalToTimeParts(initialHours)
   const [date, setDate] = useState(today)
-  const [hours, setHours] = useState(existingEntry?.hours?.toString() || "8")
+  const [hours, setHours] = useState(initialHours)
+  const [timeMode, setTimeMode] = useState<TimeMode>("quick")
+  const [customHours, setCustomHours] = useState(initialCustomTime.hours)
+  const [customMinutes, setCustomMinutes] = useState(initialCustomTime.minutes)
   const [description, setDescription] = useState(existingEntry?.description || "")
   const [project, setProject] = useState(existingEntry?.project || "")
   const [loading, setLoading] = useState(false)
@@ -28,6 +62,32 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
     setHours(next % 1 === 0 ? next.toString() : next.toFixed(1))
   }
 
+  function setQuickHours(next: string) {
+    setHours(next)
+    const parts = decimalToTimeParts(next)
+    setCustomHours(parts.hours)
+    setCustomMinutes(parts.minutes)
+  }
+
+  function switchTimeMode(next: TimeMode) {
+    if (next === "custom") {
+      const parts = decimalToTimeParts(hours)
+      setCustomHours(parts.hours)
+      setCustomMinutes(parts.minutes)
+    }
+    setTimeMode(next)
+  }
+
+  function updateCustomTime(nextHours: string, nextMinutes: string) {
+    const normalizedMinutes = Math.min(59, Math.max(0, parseInt(nextMinutes || "0", 10) || 0))
+    const normalizedHours = Math.min(24, Math.max(0, parseInt(nextHours || "0", 10) || 0))
+    const minutesString = nextMinutes === "" ? "" : normalizedMinutes.toString()
+    const hoursString = nextHours === "" ? "" : normalizedHours.toString()
+    setCustomHours(hoursString)
+    setCustomMinutes(minutesString)
+    setHours(timePartsToDecimal(hoursString, minutesString).toString())
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -35,7 +95,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
 
     const hoursNum = parseFloat(hours)
     if (isNaN(hoursNum) || hoursNum <= 0 || hoursNum > 24) {
-      setError("Please enter a valid number of hours (0.5–24)")
+      setError("Please enter a valid time between 1 minute and 24 hours")
       setLoading(false)
       return
     }
@@ -68,6 +128,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
   const greeting = getGreeting(fullName)
   const displayHours = parseFloat(hours) || 0
   const isUpdating = !!(existingEntry && date === today)
+  const timePreview = formatTimePreview(displayHours)
 
   return (
     <div className="space-y-8">
@@ -116,72 +177,137 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
             )}
           </div>
 
-          {/* Big number display */}
-          <div className="relative rounded-2xl border-2 overflow-hidden" style={{ borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))", background: "color-mix(in oklch, var(--primary) 4%, var(--background))" }}>
-            <div className="flex items-center gap-0">
-              <button
-                type="button"
-                onClick={() => adjustHours(-0.5)}
-                className="flex h-20 w-16 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                <Minus className="h-5 w-5" />
-              </button>
-
-              <div className="flex-1 flex flex-col items-center justify-center py-5">
-                <div className="flex items-baseline gap-2">
-                  <input
-                    type="number"
-                    min="0.5"
-                    max="24"
-                    step="0.5"
-                    value={hours}
-                    onChange={e => setHours(e.target.value)}
-                    required
-                    className="w-24 text-center text-5xl font-black bg-transparent outline-none appearance-none"
-                    style={{ color: "var(--primary)", letterSpacing: "-0.04em" }}
-                  />
-                  <span className="text-xl font-semibold" style={{ color: "color-mix(in oklch, var(--primary) 60%, transparent)" }}>hrs</span>
-                </div>
-                {displayHours >= 8 && (
-                  <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
-                    {displayHours >= 12 ? "Long day — great work!" : "Full day logged"}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => adjustHours(0.5)}
-                className="flex h-20 w-16 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95"
-                style={{ color: "var(--muted-foreground)" }}
-              >
-                <Plus className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Quick picks */}
-          <div className="flex flex-wrap gap-2">
-            {quickPicks.map(h => {
-              const isSelected = hours === h.toString()
+          <div className="grid grid-cols-2 rounded-xl border p-1" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+            {([
+              { value: "quick", label: "Quick hours", icon: Clock3 },
+              { value: "custom", label: "Custom time", icon: Timer },
+            ] as const).map(option => {
+              const Icon = option.icon
+              const selected = timeMode === option.value
               return (
                 <button
-                  key={h}
+                  key={option.value}
                   type="button"
-                  onClick={() => setHours(h.toString())}
-                  className="rounded-xl px-3 py-1.5 text-sm font-semibold border transition-all"
+                  onClick={() => switchTimeMode(option.value)}
+                  className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition-all"
                   style={{
-                    borderColor: isSelected ? "var(--primary)" : "var(--border)",
-                    background: isSelected ? "color-mix(in oklch, var(--primary) 12%, transparent)" : "var(--card)",
-                    color: isSelected ? "var(--primary)" : "var(--muted-foreground)",
+                    background: selected ? "var(--primary)" : "transparent",
+                    color: selected ? "var(--primary-foreground)" : "var(--muted-foreground)",
                   }}
+                  aria-pressed={selected}
                 >
-                  {h}h
+                  <Icon className="h-4 w-4" />
+                  {option.label}
                 </button>
               )
             })}
           </div>
+
+          {timeMode === "quick" ? (
+            <>
+              {/* Big number display */}
+              <div className="relative rounded-2xl border-2 overflow-hidden" style={{ borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))", background: "color-mix(in oklch, var(--primary) 4%, var(--background))" }}>
+                <div className="flex items-center gap-0">
+                  <button
+                    type="button"
+                    onClick={() => adjustHours(-0.5)}
+                    className="flex h-20 w-16 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    <Minus className="h-5 w-5" />
+                  </button>
+
+                  <div className="flex-1 flex flex-col items-center justify-center py-5">
+                    <div className="flex items-baseline gap-2">
+                      <input
+                        type="number"
+                        min="0.5"
+                        max="24"
+                        step="0.5"
+                        value={hours}
+                        onChange={e => setQuickHours(e.target.value)}
+                        required
+                        className="w-24 text-center text-5xl font-black bg-transparent outline-none appearance-none"
+                        style={{ color: "var(--primary)", letterSpacing: "-0.04em" }}
+                      />
+                      <span className="text-xl font-semibold" style={{ color: "color-mix(in oklch, var(--primary) 60%, transparent)" }}>hrs</span>
+                    </div>
+                    {displayHours >= 8 && (
+                      <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>
+                        {displayHours >= 12 ? "Long day — great work!" : "Full day logged"}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => adjustHours(0.5)}
+                    className="flex h-20 w-16 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95"
+                    style={{ color: "var(--muted-foreground)" }}
+                  >
+                    <Plus className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick picks */}
+              <div className="flex flex-wrap gap-2">
+                {quickPicks.map(h => {
+                  const isSelected = hours === h.toString()
+                  return (
+                    <button
+                      key={h}
+                      type="button"
+                      onClick={() => setQuickHours(h.toString())}
+                      className="rounded-xl px-3 py-1.5 text-sm font-semibold border transition-all"
+                      style={{
+                        borderColor: isSelected ? "var(--primary)" : "var(--border)",
+                        background: isSelected ? "color-mix(in oklch, var(--primary) 12%, transparent)" : "var(--card)",
+                        color: isSelected ? "var(--primary)" : "var(--muted-foreground)",
+                      }}
+                    >
+                      {h}h
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="rounded-2xl border-2 p-4" style={{ borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))", background: "color-mix(in oklch, var(--primary) 4%, var(--background))" }}>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Hours</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="24"
+                    inputMode="numeric"
+                    value={customHours}
+                    onChange={e => updateCustomTime(e.target.value, customMinutes)}
+                    className="w-full rounded-xl border px-4 py-3 text-center text-2xl font-black outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
+                    style={{ borderColor: "var(--input)", background: "var(--background)", color: "var(--primary)" }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Minutes</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    inputMode="numeric"
+                    value={customMinutes}
+                    onChange={e => updateCustomTime(customHours, e.target.value)}
+                    className="w-full rounded-xl border px-4 py-3 text-center text-2xl font-black outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
+                    style={{ borderColor: "var(--input)", background: "var(--background)", color: "var(--primary)" }}
+                  />
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold" style={{ color: "var(--muted-foreground)" }}>
+                <Timer className="h-4 w-4" />
+                {displayHours > 0 ? `${timePreview} will be logged` : "Enter the time spent on this task"}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Project */}
