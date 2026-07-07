@@ -1,22 +1,18 @@
 "use client"
-import { Suspense, useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, Loader2, ArrowRight, ShieldCheck } from "lucide-react"
+import type { EmailOtpType } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/client"
 import { HourliLogo } from "@/components/hourli-logo"
 
-export default function SetPasswordPage() {
-  return (
-    <Suspense fallback={null}>
-      <SetPasswordForm />
-    </Suspense>
-  )
-}
+type Phase = "checking" | "ready" | "expired"
 
-function SetPasswordForm() {
+export default function SetPasswordPage() {
   const router = useRouter()
-  const [checking, setChecking] = useState(true)
+  const ran = useRef(false)
+  const [phase, setPhase] = useState<Phase>("checking")
   const [email, setEmail] = useState<string | null>(null)
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
@@ -24,26 +20,70 @@ function SetPasswordForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
-  // The invite link is verified in /auth/callback, which sets a session cookie
-  // on this subdomain. If there's no session, the link was invalid or expired.
+  // Establish a session from the invite link. Handles all three shapes:
+  //  - ?token_hash=…&type=invite   (recommended token-hash email template)
+  //  - #access_token=…&refresh_token=…   (default implicit template)
+  //  - an existing session (e.g. verified upstream by /auth/callback)
+  // Verifying here in the browser (not on link-open) also survives email
+  // security scanners that pre-fetch links but don't run JavaScript.
   useEffect(() => {
-    let active = true
+    if (ran.current) return
+    ran.current = true
+
     ;(async () => {
       const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!active) return
-      setEmail(user?.email ?? null)
-      setChecking(false)
+      try {
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""))
+        if (hash.get("error")) {
+          setPhase("expired")
+          return
+        }
+
+        const query = new URLSearchParams(window.location.search)
+        const accessToken = hash.get("access_token")
+        const refreshToken = hash.get("refresh_token")
+        const tokenHash = query.get("token_hash")
+        const type = query.get("type")
+
+        if (accessToken && refreshToken) {
+          const { error: e } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          })
+          if (e) {
+            setPhase("expired")
+            return
+          }
+        } else if (tokenHash && type) {
+          const { error: e } = await supabase.auth.verifyOtp({
+            type: type as EmailOtpType,
+            token_hash: tokenHash,
+          })
+          if (e) {
+            setPhase("expired")
+            return
+          }
+        }
+
+        // Scrub the token/hash from the address bar.
+        window.history.replaceState({}, "", window.location.pathname)
+
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          setEmail(user.email ?? null)
+          setPhase("ready")
+        } else {
+          setPhase("expired")
+        }
+      } catch {
+        setPhase("expired")
+      }
     })()
-    return () => {
-      active = false
-    }
   }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError("")
-
     if (password.length < 8) {
       setError("Password must be at least 8 characters")
       return
@@ -62,7 +102,6 @@ function SetPasswordForm() {
       return
     }
 
-    // The invite session is now a full account — send them to their workspace.
     router.push("/dashboard")
     router.refresh()
   }
@@ -78,15 +117,15 @@ function SetPasswordForm() {
             Set your password
           </h1>
           <p className="mt-1.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-            {email ? <>Finish setting up <span className="font-medium">{email}</span></> : "Create a password to access your workspace."}
+            {phase === "ready" && email ? <>Finish setting up <span className="font-medium">{email}</span></> : "Create a password to access your workspace."}
           </p>
         </div>
 
-        {checking ? (
+        {phase === "checking" ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin" style={{ color: "var(--muted-foreground)" }} />
           </div>
-        ) : email === null ? (
+        ) : phase === "expired" ? (
           <div className="rounded-xl p-4 text-center text-sm" style={{ background: "color-mix(in oklch, var(--destructive) 10%, transparent)", color: "var(--destructive)" }}>
             <p className="font-semibold">This invite link is invalid or has expired.</p>
             <p className="mt-1" style={{ color: "var(--muted-foreground)" }}>

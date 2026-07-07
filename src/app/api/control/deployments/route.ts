@@ -131,7 +131,7 @@ export async function POST(request: Request) {
         role: "admin",
         full_name: firstAdminEmail.split("@")[0],
       },
-      redirectTo: `${tenantUrl(subdomain, host)}/auth/callback?next=/auth/set-password`,
+      redirectTo: `${tenantUrl(subdomain, host)}/auth/set-password`,
     }
   )
 

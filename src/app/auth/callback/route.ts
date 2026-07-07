@@ -25,5 +25,5 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/auth/login?error=confirmation_failed`)
   }
 
-  return NextResponse.redirect(`${origin}/auth/login?error=confirmation_failed`)
+  return NextResponse.redirect(`${origin}/auth/set-password`)
 }
