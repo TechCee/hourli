@@ -21,10 +21,10 @@ export default async function WorkerLayout({ children }: { children: React.React
   const bgColor = company?.background_color || "var(--background)"
 
   return (
-    <div className="min-h-screen" style={{ background: bgColor, ...brandVars }}>
+    <div className="app-page min-h-screen" style={{ background: bgColor, ...brandVars }}>
       <Sidebar profile={profile} company={profile.company} navItems={navItems} />
       <div className="app-shell-content pt-14 lg:pt-0">
-        <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+        <main className="relative mx-auto max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:py-8">
           {children}
         </main>
       </div>

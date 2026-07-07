@@ -1,5 +1,5 @@
 "use client"
-import { Users } from "lucide-react"
+import { Users, UserRoundCheck, Activity } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { formatHours, formatDate } from "@/lib/utils"
 
@@ -15,34 +15,57 @@ interface WorkerWithStats {
 
 export function UsersTable({ workers }: { workers: WorkerWithStats[] }) {
   const maxHours = Math.max(...workers.map(w => w.totalHours), 1)
+  const activeWorkers = workers.filter(w => w.lastEntry).length
+  const totalLogged = workers.reduce((sum, worker) => sum + worker.totalHours, 0)
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-black" style={{ color: "var(--foreground)", letterSpacing: "-0.03em" }}>Team</h1>
-        <p className="text-sm mt-1" style={{ color: "var(--muted-foreground)" }}>
-          {workers.length} {workers.length === 1 ? "member" : "members"} in your workspace
-        </p>
+      <div className="app-hero rounded-3xl p-5 sm:p-6">
+        <div className="relative z-10 flex items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: "color-mix(in oklch, var(--primary) 14%, transparent)", color: "var(--primary)" }}>
+            <Users className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-black sm:text-4xl" style={{ color: "var(--foreground)", letterSpacing: "-0.04em" }}>Team</h1>
+            <p className="mt-2 text-sm" style={{ color: "var(--muted-foreground)" }}>
+              {workers.length} {workers.length === 1 ? "member" : "members"} in your workspace
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          { label: "Workers", value: workers.length, icon: Users },
+          { label: "With activity", value: activeWorkers, icon: UserRoundCheck },
+          { label: "Total logged", value: formatHours(totalLogged), icon: Activity },
+        ].map(stat => (
+          <div key={stat.label} className="app-surface app-card-hover rounded-3xl p-4">
+            <stat.icon className="mb-3 h-5 w-5" style={{ color: "var(--primary)" }} />
+            <p className="text-2xl font-black" style={{ color: "var(--foreground)" }}>{stat.value}</p>
+            <p className="mt-1 text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>{stat.label}</p>
+          </div>
+        ))}
       </div>
 
       {workers.length === 0 ? (
-        <div className="rounded-2xl border py-16 text-center" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+        <div className="app-surface rounded-3xl py-16 text-center">
           <Users className="mx-auto h-10 w-10 mb-4" style={{ color: "var(--muted-foreground)" }} />
           <p className="font-semibold" style={{ color: "var(--foreground)" }}>No team members yet</p>
           <p className="text-sm mt-2" style={{ color: "var(--muted-foreground)" }}>Share your invite code from the dashboard to add workers.</p>
         </div>
       ) : (
-        <div className="rounded-2xl border overflow-hidden" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+        <div className="app-surface overflow-hidden rounded-3xl">
           {/* Mobile cards */}
           <div className="sm:hidden">
-            {workers.map((worker, idx) => {
+            {workers.map((worker) => {
               const initials = worker.full_name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()
               const pct = Math.round((worker.totalHours / maxHours) * 100)
               return (
                 <div
                   key={worker.id}
-                  className="px-5 py-4"
-                  style={{ borderBottom: idx < workers.length - 1 ? "1px solid var(--border)" : undefined }}
+                  className="m-3 rounded-2xl border p-4"
+                  style={{ borderColor: "var(--border)", background: "var(--card)" }}
                 >
                   <div className="flex items-center gap-3 mb-3">
                     <Avatar className="h-10 w-10">

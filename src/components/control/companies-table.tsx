@@ -89,7 +89,7 @@ export function CompaniesTable({
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
+      <div className="control-surface overflow-hidden rounded-3xl">
         <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -176,7 +176,7 @@ export function CompaniesTable({
         </div>
 
         {/* Mobile cards */}
-        <div className="sm:hidden divide-y divide-slate-800">
+        <div className="divide-y divide-white/10 sm:hidden">
           {companies.map((c) => {
             const ct = counts[c.id] ?? { admins: 0, workers: 0 }
             const color = c.brand_primary ?? c.primary_color ?? "#6366f1"

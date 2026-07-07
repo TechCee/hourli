@@ -52,14 +52,14 @@ export default async function ControlUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black text-white">Registered users</h1>
-        <p className="mt-1 text-sm text-slate-400">Every account across all companies</p>
+      <div className="control-surface rounded-3xl p-5 sm:p-6">
+        <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">Registered users</h1>
+        <p className="mt-2 text-sm text-slate-400">Every account across all companies</p>
       </div>
 
       <div className="grid grid-cols-3 gap-3 sm:max-w-md">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center">
+          <div key={s.label} className="control-surface rounded-3xl p-4 text-center">
             <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
             <p className="mt-1 text-xs font-medium text-slate-500">{s.label}</p>
           </div>
@@ -67,13 +67,13 @@ export default async function ControlUsersPage() {
       </div>
 
       {users.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 py-16 text-center">
+        <div className="control-surface rounded-3xl py-16 text-center">
           <UsersIcon className="mx-auto h-12 w-12 text-slate-700 mb-4" />
           <p className="text-white font-semibold">No users yet</p>
           <p className="text-slate-400 text-sm mt-2">Users appear here once they accept an invite or register.</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
+        <div className="control-surface overflow-hidden rounded-3xl">
           <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

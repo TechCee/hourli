@@ -1,5 +1,6 @@
 "use client"
 import { useState, useRef } from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { Loader2, Check, Copy, RefreshCw, AlertTriangle, Upload, ImageIcon } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
@@ -59,7 +60,7 @@ function BrandPreview({
           style={{ background: sidebar, borderColor: "rgba(0,0,0,0.08)" }}>
           <div className="mb-2.5 flex items-center gap-1">
             {logoPreview && !logoPreview.startsWith("blob:invalid") ? (
-              <img src={logoPreview} className="h-5 w-auto object-contain" alt="" />
+              <Image src={logoPreview} width={48} height={20} unoptimized className="h-5 w-auto object-contain" alt="" />
             ) : (
               <span className="text-xs font-black leading-none truncate" style={{ color: primaryColor, fontFamily: "var(--font-syne)", letterSpacing: "-0.04em" }}>
                 {companyName || "Company"}
@@ -220,24 +221,26 @@ export function SettingsForm({ company }: { company: Company | null }) {
   /* ── Render ───────────────────────────────────────── */
 
   return (
-    <div className="max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-black" style={{ color: "var(--foreground)", letterSpacing: "-0.03em" }}>Settings</h1>
-        <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>Customise your workspace branding and team access.</p>
+    <div className="max-w-4xl space-y-8">
+      <div className="app-hero rounded-3xl p-5 sm:p-6">
+        <div className="relative z-10">
+          <h1 className="text-3xl font-black sm:text-4xl" style={{ color: "var(--foreground)", letterSpacing: "-0.04em" }}>Settings</h1>
+          <p className="mt-2 max-w-2xl text-sm" style={{ color: "var(--muted-foreground)" }}>Shape how your workspace feels for the team: branding, invite access, and the visual system workers see every day.</p>
+        </div>
       </div>
 
       {/* ── Invite code ───────────────────────────────── */}
-      <div className="rounded-2xl border p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+      <div className="app-surface rounded-3xl p-5 sm:p-6">
         <h2 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>Team invite code</h2>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>Share this code with workers so they can join your workspace.</p>
 
-        <div className="mt-4 flex items-center gap-3">
-          <div className="flex-1 rounded-xl border py-3 text-center text-xl font-black tracking-[0.25em]"
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex-1 rounded-2xl border py-4 text-center text-xl font-black tracking-[0.25em] sm:text-2xl"
             style={{ borderColor: "var(--border)", background: "var(--muted)", color: "var(--primary)", fontFamily: "var(--font-mono)" }}>
             {inviteCode || "—"}
           </div>
           <button onClick={copyInviteCode}
-            className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-3 text-sm font-medium transition-colors hover:bg-[var(--accent)]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-2xl border px-4 py-3 text-sm font-bold transition-colors hover:bg-[var(--accent)]"
             style={{ borderColor: "var(--border)", color: "var(--foreground)", background: "var(--card)" }}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? "Copied!" : "Copy"}
@@ -275,7 +278,7 @@ export function SettingsForm({ company }: { company: Company | null }) {
 
       {/* ── Branding ──────────────────────────────────── */}
       <form onSubmit={handleSave}>
-        <div className="rounded-2xl border p-6 space-y-7" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+        <div className="app-surface space-y-7 rounded-3xl p-5 sm:p-6">
           <div>
             <h2 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>Branding</h2>
             <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
@@ -298,12 +301,15 @@ export function SettingsForm({ company }: { company: Company | null }) {
 
             {logoPreview ? (
               /* Preview */
-              <div className="flex items-center gap-4 rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
+              <div className="flex flex-col gap-4 rounded-3xl border p-4 sm:flex-row sm:items-center" style={{ borderColor: "var(--border)", background: "var(--muted)" }}>
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border overflow-hidden"
                   style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                  <img
+                  <Image
                     src={logoPreview}
                     alt="Logo preview"
+                    width={64}
+                    height={64}
+                    unoptimized
                     className="h-full w-full object-contain p-2"
                     onError={() => setLogoPreview("")}
                   />
@@ -320,7 +326,7 @@ export function SettingsForm({ company }: { company: Company | null }) {
                     <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Current logo</p>
                   )}
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex shrink-0 gap-2">
                   <button type="button" onClick={() => fileInputRef.current?.click()}
                     className="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--accent)]"
                     style={{ borderColor: "var(--border)", color: "var(--foreground)" }}>
@@ -340,7 +346,7 @@ export function SettingsForm({ company }: { company: Company | null }) {
                 onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className="cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-all"
+                className="cursor-pointer rounded-3xl border-2 border-dashed p-8 text-center transition-all"
                 style={{
                   borderColor: isDragging ? "var(--primary)" : "var(--border)",
                   background: isDragging ? "color-mix(in oklch, var(--primary) 5%, transparent)" : "var(--muted)",
@@ -406,7 +412,7 @@ export function SettingsForm({ company }: { company: Company | null }) {
           <div className="space-y-3">
             <Label>App background</Label>
             <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-              Sets the page background colour for your team's app. Leave as default to use the system theme.
+              Sets the page background colour for your team&apos;s app. Leave as default to use the system theme.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {BG_COLORS.map(({ label, value, swatch }) => (
@@ -462,7 +468,7 @@ export function SettingsForm({ company }: { company: Company | null }) {
           <button
             type="submit"
             disabled={saving || !company}
-            className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold shadow-lg transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60 sm:w-auto"
             style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
           >
             {saving

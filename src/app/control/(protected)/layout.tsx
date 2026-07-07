@@ -13,9 +13,9 @@ export default async function ControlLayout({ children }: { children: React.Reac
   if (!(await isPlatformAdminUser(supabase, user))) redirect("/control/login?denied=1")
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="control-page-bg min-h-screen text-slate-100">
       <ControlNav userEmail={user.email || ""} />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         {children}
       </main>
     </div>

@@ -324,6 +324,34 @@ export function Sidebar({ profile, company, navItems }: SidebarProps) {
           </aside>
         </>
       )}
+
+      <nav
+        className="fixed bottom-3 left-3 right-3 z-40 grid gap-1 rounded-3xl border p-1.5 shadow-2xl lg:hidden"
+        style={{
+          gridTemplateColumns: `repeat(${Math.min(navItems.length, 4)}, minmax(0, 1fr))`,
+          background: "color-mix(in oklch, var(--card) 88%, transparent)",
+          borderColor: "var(--border)",
+          backdropFilter: "blur(18px)",
+        }}
+      >
+        {navItems.slice(0, 4).map(item => {
+          const active = isActive(item.href)
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-[11px] font-bold transition-colors"
+              style={{
+                background: active ? "var(--primary)" : "transparent",
+                color: active ? "var(--primary-foreground)" : "var(--muted-foreground)",
+              }}
+            >
+              <span className="[&_svg]:h-4 [&_svg]:w-4">{item.icon}</span>
+              <span className="max-w-full truncate">{item.label}</span>
+            </Link>
+          )
+        })}
+      </nav>
     </>
   )
 }

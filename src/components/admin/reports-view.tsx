@@ -1,6 +1,6 @@
 "use client"
 import { useState, useMemo } from "react"
-import { Download, Search, Filter, Users, Clock, TrendingUp, Activity } from "lucide-react"
+import { Download, Search, Filter, Users, Clock, TrendingUp, Activity, BarChart3 } from "lucide-react"
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -9,14 +9,16 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { formatDate, formatHours } from "@/lib/utils"
 import { exportToPdf, exportToCsv } from "@/lib/export"
-import type { Company } from "@/lib/types"
+import type { Company, Profile, TimeEntry } from "@/lib/types"
+
+type EntryWithProfile = TimeEntry & { profile?: Pick<Profile, "id" | "full_name" | "email" | "avatar_url"> | null }
 
 interface Overview {
   totalUsers: number
   totalHoursThisMonth: number
   totalHoursToday: number
   activeUsersToday: number
-  topWorkers: { profile: any; hours: number }[]
+  topWorkers: { profile: Pick<Profile, "id" | "full_name" | "email" | "avatar_url"> | null; hours: number }[]
   hoursPerDay: { date: string; hours: number }[]
 }
 
@@ -25,7 +27,7 @@ export function ReportsView({
   company,
   overview,
 }: {
-  entries: any[]
+  entries: EntryWithProfile[]
   company: Company | null
   overview?: Overview
 }) {
@@ -46,6 +48,16 @@ export function ReportsView({
   }, [entries, search, dateFrom, dateTo])
 
   const totalHours = filtered.reduce((s, e) => s + e.hours, 0)
+  const activeWorkers = new Set(filtered.map(e => e.user_id)).size
+  const averageEntryHours = filtered.length > 0 ? totalHours / filtered.length : 0
+  const busiestDay = useMemo(() => {
+    const totals = filtered.reduce<Record<string, number>>((acc, entry) => {
+      acc[entry.date] = (acc[entry.date] || 0) + entry.hours
+      return acc
+    }, {})
+    const [date, hours] = Object.entries(totals).sort(([, a], [, b]) => b - a)[0] ?? []
+    return date && hours ? { date, hours } : null
+  }, [filtered])
 
   const statCards = overview
     ? [
@@ -84,20 +96,27 @@ export function ReportsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-black" style={{color: "var(--foreground)"}}>Reports</h1>
-          <p className="text-sm mt-1" style={{color: "var(--muted-foreground)"}}>
-            {filtered.length} entries · {formatHours(totalHours)} total
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={exporting}>
-            <Download className="h-4 w-4" />Excel
-          </Button>
-          <Button size="sm" onClick={handleExportPdf} disabled={exporting}>
-            <Download className="h-4 w-4" />PDF
-          </Button>
+      <div className="app-hero rounded-3xl p-5 sm:p-6">
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: "color-mix(in oklch, var(--primary) 14%, transparent)", color: "var(--primary)" }}>
+              <BarChart3 className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-black sm:text-4xl" style={{color: "var(--foreground)", letterSpacing: "-0.04em"}}>Reports</h1>
+              <p className="mt-2 text-sm" style={{color: "var(--muted-foreground)"}}>
+                {filtered.length} entries · {formatHours(totalHours)} total
+              </p>
+            </div>
+          </div>
+          <div className="flex w-full gap-2 sm:w-auto">
+            <Button className="flex-1 sm:flex-none" variant="outline" size="sm" onClick={handleExportCsv} disabled={exporting}>
+              <Download className="h-4 w-4" />Excel
+            </Button>
+            <Button className="flex-1 sm:flex-none" size="sm" onClick={handleExportPdf} disabled={exporting}>
+              <Download className="h-4 w-4" />PDF
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -106,12 +125,12 @@ export function ReportsView({
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {statCards.map((c) => (
-              <Card key={c.label}>
-                <CardContent className="p-4">
+              <Card key={c.label} className="app-card-hover overflow-hidden rounded-3xl">
+                <CardContent className="p-4 sm:p-5">
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>{c.label}</p>
-                      <p className="mt-2 text-2xl font-black" style={{ color: "var(--foreground)" }}>{c.value}</p>
+                      <p className="mt-2 text-2xl font-black sm:text-3xl" style={{ color: "var(--foreground)" }}>{c.value}</p>
                     </div>
                     <div className="rounded-xl p-2.5" style={{ background: c.bg }}>
                       <c.icon className="h-5 w-5" style={{ color: c.color }} />
@@ -122,9 +141,23 @@ export function ReportsView({
             ))}
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              { label: "Filtered workers", value: activeWorkers.toLocaleString(), detail: "People represented in this view" },
+              { label: "Average entry", value: formatHours(averageEntryHours), detail: "Mean time per submitted log" },
+              { label: "Busiest day", value: busiestDay ? formatHours(busiestDay.hours) : "—", detail: busiestDay ? formatDate(busiestDay.date) : "No filtered activity" },
+            ].map(item => (
+              <div key={item.label} className="app-surface app-card-hover rounded-3xl p-4">
+                <p className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>{item.label}</p>
+                <p className="mt-2 text-2xl font-black" style={{ color: "var(--foreground)" }}>{item.value}</p>
+                <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>{item.detail}</p>
+              </div>
+            ))}
+          </div>
+
           <div className="grid gap-4 lg:grid-cols-3">
             {/* Hours over the last 30 days */}
-            <Card className="lg:col-span-2">
+            <Card className="rounded-3xl lg:col-span-2">
               <CardContent className="p-4">
                 <p className="mb-4 text-sm font-semibold" style={{ color: "var(--foreground)" }}>Hours logged · last 30 days</p>
                 {chartData.length === 0 ? (
@@ -154,7 +187,7 @@ export function ReportsView({
             </Card>
 
             {/* Top workers */}
-            <Card>
+            <Card className="rounded-3xl">
               <CardContent className="p-4">
                 <p className="mb-4 text-sm font-semibold" style={{ color: "var(--foreground)" }}>Top workers · last 30 days</p>
                 {overview.topWorkers.length === 0 ? (
@@ -193,7 +226,7 @@ export function ReportsView({
       )}
 
       {/* Filters */}
-      <Card>
+      <Card className="rounded-3xl">
         <CardContent className="p-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="relative sm:col-span-1">
@@ -218,7 +251,7 @@ export function ReportsView({
       </Card>
 
       {/* Table */}
-      <Card>
+      <Card className="rounded-3xl">
         <CardContent className="p-0">
           {filtered.length === 0 ? (
             <div className="py-16 text-center">
@@ -227,7 +260,35 @@ export function ReportsView({
               <p className="text-sm mt-1" style={{color: "var(--muted-foreground)"}}>Try adjusting your filters</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="mobile-card-list p-3 sm:hidden">
+              {filtered.map(entry => {
+                const initials = entry.profile?.full_name?.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase() || "?"
+                return (
+                  <div key={entry.id} className="rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar className="h-10 w-10 shrink-0">
+                          <AvatarFallback className="text-xs font-bold" style={{background: "color-mix(in oklch, var(--primary) 15%, transparent)", color: "var(--primary)"}}>
+                            {initials}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold" style={{color: "var(--foreground)"}}>{entry.profile?.full_name || "Unknown"}</p>
+                          <p className="text-xs" style={{color: "var(--muted-foreground)"}}>{formatDate(entry.date)}</p>
+                        </div>
+                      </div>
+                      <Badge variant="secondary" className="shrink-0 font-mono text-xs">{formatHours(entry.hours)}</Badge>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {entry.project && <span className="rounded-full border px-2.5 py-1 text-xs font-semibold" style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}>{entry.project}</span>}
+                    </div>
+                    {entry.description && <p className="mt-3 text-sm leading-relaxed" style={{color: "var(--muted-foreground)"}}>{entry.description}</p>}
+                  </div>
+                )
+              })}
+            </div>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b" style={{borderColor: "var(--border)", background: "var(--muted)"}}>
@@ -266,6 +327,7 @@ export function ReportsView({
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -1,6 +1,6 @@
 "use client"
 import { useState } from "react"
-import { Loader2, CheckCircle2, Plus, Minus, Timer, Clock3 } from "lucide-react"
+import { Loader2, CheckCircle2, Plus, Minus, Timer, Clock3, Sparkles } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import type { TimeEntry } from "@/lib/types"
 
@@ -14,6 +14,8 @@ interface LogHoursFormProps {
 }
 
 const quickPicks = [4, 6, 7.5, 8, 9, 10]
+const taskPicks = ["Site work", "Admin", "Travel", "Training"]
+const notePicks = ["Completed planned work", "Client meeting", "Follow-up needed"]
 type TimeMode = "quick" | "custom"
 
 function decimalToTimeParts(value: string | number | null | undefined) {
@@ -88,6 +90,15 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
     setHours(timePartsToDecimal(hoursString, minutesString).toString())
   }
 
+  function applyNote(note: string) {
+    setDescription(current => {
+      const trimmed = current.trim()
+      if (!trimmed) return note
+      if (trimmed.includes(note)) return current
+      return `${trimmed}. ${note}`
+    })
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -132,12 +143,23 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
 
   return (
     <div className="space-y-8">
-      {/* Greeting */}
-      <div>
-        <h1 className="text-2xl font-black" style={{ color: "var(--foreground)", letterSpacing: "-0.03em" }}>{greeting}</h1>
-        <p className="text-sm mt-1" style={{ color: "var(--muted-foreground)" }}>
-          {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-        </p>
+      <div className="app-hero rounded-3xl p-5 sm:p-6">
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold" style={{ background: "color-mix(in oklch, var(--primary) 14%, transparent)", color: "var(--primary)" }}>
+              <Sparkles className="h-3.5 w-3.5" />
+              Today&apos;s log
+            </div>
+            <h1 className="text-3xl font-black sm:text-4xl" style={{ color: "var(--foreground)", letterSpacing: "-0.04em" }}>{greeting}</h1>
+            <p className="mt-2 text-sm" style={{ color: "var(--muted-foreground)" }}>
+              {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+            </p>
+          </div>
+          <div className="rounded-2xl border px-4 py-3 text-left sm:text-right" style={{ borderColor: "color-mix(in oklch, var(--primary) 18%, var(--border))", background: "color-mix(in oklch, var(--card) 78%, transparent)" }}>
+            <p className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Ready to save</p>
+            <p className="mt-1 text-2xl font-black" style={{ color: "var(--primary)" }}>{timePreview}</p>
+          </div>
+        </div>
       </div>
 
       {/* Success banner */}
@@ -151,7 +173,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="app-surface rounded-3xl p-4 sm:p-6 space-y-6">
         {/* Date */}
         <div className="space-y-1.5">
           <label className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Date</label>
@@ -177,7 +199,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
             )}
           </div>
 
-          <div className="grid grid-cols-2 rounded-xl border p-1" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+          <div className="grid grid-cols-2 rounded-2xl border p-1" style={{ borderColor: "var(--border)", background: "color-mix(in oklch, var(--muted) 70%, var(--card))" }}>
             {([
               { value: "quick", label: "Quick hours", icon: Clock3 },
               { value: "custom", label: "Custom time", icon: Timer },
@@ -189,7 +211,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
                   key={option.value}
                   type="button"
                   onClick={() => switchTimeMode(option.value)}
-                  className="flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition-all"
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-all"
                   style={{
                     background: selected ? "var(--primary)" : "transparent",
                     color: selected ? "var(--primary-foreground)" : "var(--muted-foreground)",
@@ -206,18 +228,18 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
           {timeMode === "quick" ? (
             <>
               {/* Big number display */}
-              <div className="relative rounded-2xl border-2 overflow-hidden" style={{ borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))", background: "color-mix(in oklch, var(--primary) 4%, var(--background))" }}>
+              <div className="relative overflow-hidden rounded-3xl border-2" style={{ borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))", background: "linear-gradient(135deg, color-mix(in oklch, var(--primary) 8%, var(--background)), var(--card))" }}>
                 <div className="flex items-center gap-0">
                   <button
                     type="button"
                     onClick={() => adjustHours(-0.5)}
-                    className="flex h-20 w-16 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95"
+                    className="flex h-24 w-14 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95 sm:w-16"
                     style={{ color: "var(--muted-foreground)" }}
                   >
                     <Minus className="h-5 w-5" />
                   </button>
 
-                  <div className="flex-1 flex flex-col items-center justify-center py-5">
+                  <div className="flex-1 flex flex-col items-center justify-center py-6">
                     <div className="flex items-baseline gap-2">
                       <input
                         type="number"
@@ -227,7 +249,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
                         value={hours}
                         onChange={e => setQuickHours(e.target.value)}
                         required
-                        className="w-24 text-center text-5xl font-black bg-transparent outline-none appearance-none"
+                        className="w-24 bg-transparent text-center text-5xl font-black outline-none appearance-none sm:text-6xl"
                         style={{ color: "var(--primary)", letterSpacing: "-0.04em" }}
                       />
                       <span className="text-xl font-semibold" style={{ color: "color-mix(in oklch, var(--primary) 60%, transparent)" }}>hrs</span>
@@ -242,7 +264,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
                   <button
                     type="button"
                     onClick={() => adjustHours(0.5)}
-                    className="flex h-20 w-16 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95"
+                    className="flex h-24 w-14 shrink-0 items-center justify-center transition-colors hover:bg-[var(--accent)] active:scale-95 sm:w-16"
                     style={{ color: "var(--muted-foreground)" }}
                   >
                     <Plus className="h-5 w-5" />
@@ -259,7 +281,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
                       key={h}
                       type="button"
                       onClick={() => setQuickHours(h.toString())}
-                      className="rounded-xl px-3 py-1.5 text-sm font-semibold border transition-all"
+                      className="app-card-hover rounded-2xl px-3 py-2 text-sm font-semibold border transition-all"
                       style={{
                         borderColor: isSelected ? "var(--primary)" : "var(--border)",
                         background: isSelected ? "color-mix(in oklch, var(--primary) 12%, transparent)" : "var(--card)",
@@ -273,7 +295,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
               </div>
             </>
           ) : (
-            <div className="rounded-2xl border-2 p-4" style={{ borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))", background: "color-mix(in oklch, var(--primary) 4%, var(--background))" }}>
+            <div className="rounded-3xl border-2 p-4 sm:p-5" style={{ borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))", background: "linear-gradient(135deg, color-mix(in oklch, var(--primary) 8%, var(--background)), var(--card))" }}>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Hours</label>
@@ -284,7 +306,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
                     inputMode="numeric"
                     value={customHours}
                     onChange={e => updateCustomTime(e.target.value, customMinutes)}
-                    className="w-full rounded-xl border px-4 py-3 text-center text-2xl font-black outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
+                    className="w-full rounded-2xl border px-4 py-4 text-center text-3xl font-black outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
                     style={{ borderColor: "var(--input)", background: "var(--background)", color: "var(--primary)" }}
                   />
                 </div>
@@ -297,7 +319,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
                     inputMode="numeric"
                     value={customMinutes}
                     onChange={e => updateCustomTime(customHours, e.target.value)}
-                    className="w-full rounded-xl border px-4 py-3 text-center text-2xl font-black outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
+                    className="w-full rounded-2xl border px-4 py-4 text-center text-3xl font-black outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
                     style={{ borderColor: "var(--input)", background: "var(--background)", color: "var(--primary)" }}
                   />
                 </div>
@@ -317,9 +339,26 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
             placeholder="e.g. Website redesign"
             value={project}
             onChange={e => setProject(e.target.value)}
-            className="w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
+            className="w-full rounded-2xl border px-4 py-3.5 text-sm outline-none transition-all focus:ring-2 focus:ring-[var(--ring)]"
             style={{ borderColor: "var(--input)", background: "var(--background)", color: "var(--foreground)" }}
           />
+          <div className="flex flex-wrap gap-2 pt-1">
+            {taskPicks.map(task => (
+              <button
+                key={task}
+                type="button"
+                onClick={() => setProject(task)}
+                className="rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--accent)]"
+                style={{
+                  borderColor: project === task ? "var(--primary)" : "var(--border)",
+                  color: project === task ? "var(--primary)" : "var(--muted-foreground)",
+                  background: project === task ? "color-mix(in oklch, var(--primary) 10%, transparent)" : "transparent",
+                }}
+              >
+                {task}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Description */}
@@ -330,9 +369,22 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
             value={description}
             onChange={e => setDescription(e.target.value)}
             rows={3}
-            className="w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 focus:ring-[var(--ring)] resize-none"
+            className="w-full rounded-2xl border px-4 py-3.5 text-sm outline-none transition-all focus:ring-2 focus:ring-[var(--ring)] resize-none"
             style={{ borderColor: "var(--input)", background: "var(--background)", color: "var(--foreground)" }}
           />
+          <div className="flex flex-wrap gap-2 pt-1">
+            {notePicks.map(note => (
+              <button
+                key={note}
+                type="button"
+                onClick={() => applyNote(note)}
+                className="rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--accent)]"
+                style={{ borderColor: "var(--border)", color: "var(--muted-foreground)" }}
+              >
+                {note}
+              </button>
+            ))}
+          </div>
         </div>
 
         {error && (
@@ -344,7 +396,7 @@ export function LogHoursForm({ userId, companyId, fullName, existingEntry }: Log
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-base font-semibold transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold shadow-lg transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none"
           style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
         >
           {loading

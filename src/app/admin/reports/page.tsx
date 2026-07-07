@@ -65,8 +65,8 @@ export default async function AdminReportsPage() {
   const topWorkers = Object.entries(workerHours)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 5)
-    .map(([userId, hours]) => ({ profile: workerProfiles?.find((p) => p.id === userId), hours }))
-    .filter((w) => w.profile)
+    .map(([userId, hours]) => ({ profile: workerProfiles?.find((p) => p.id === userId) ?? null, hours }))
+    .filter((w): w is { profile: NonNullable<typeof w.profile>; hours: number } => w.profile !== null)
 
   const overview = {
     totalUsers: totalUsers || 0,

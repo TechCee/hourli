@@ -102,12 +102,19 @@ export function DeploymentsManager({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black text-white">Deployments</h1>
-        <p className="mt-1 text-sm text-slate-400">
+      <div className="control-surface rounded-3xl p-5 sm:p-6">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-400/10 text-indigo-200">
+            <Rocket className="h-6 w-6" />
+          </div>
+          <div>
+        <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">Deployments</h1>
+        <p className="mt-2 text-sm text-slate-400">
           Provision and manage tenant workspaces on{" "}
           <span className="font-mono text-slate-300">{rootDomain}</span>
         </p>
+          </div>
+        </div>
       </div>
 
       {message && (
@@ -133,7 +140,7 @@ export function DeploymentsManager({
             ].map((s) => (
               <div
                 key={s.label}
-                className="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center"
+                className="control-surface rounded-3xl p-4 text-center"
               >
                 <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
                 <p className="mt-1 text-xs font-medium text-slate-500">{s.label}</p>
@@ -286,7 +293,7 @@ function CreateForm({
   return (
     <form
       onSubmit={submit}
-      className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4"
+      className="control-surface space-y-4 rounded-3xl p-5"
     >
       <div className="flex items-center gap-2">
         <Rocket className="h-4 w-4 text-indigo-400" />
@@ -348,7 +355,7 @@ function CreateForm({
       <button
         type="submit"
         disabled={!canSubmit}
-        className="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold h-11 text-sm transition-colors disabled:opacity-50 disabled:pointer-events-none"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white text-sm font-bold text-slate-950 transition-colors hover:bg-indigo-100 disabled:pointer-events-none disabled:opacity-50"
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
         {busy ? "Provisioning…" : "Deploy workspace"}
@@ -393,7 +400,7 @@ function DeploymentList({
 }) {
   if (deployments.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 py-16 text-center">
+      <div className="control-surface rounded-3xl py-16 text-center">
         <Building2 className="mx-auto h-10 w-10 text-slate-700 mb-3" />
         <p className="text-white font-semibold">No deployments yet</p>
         <p className="text-slate-400 text-sm mt-1">Provision your first tenant on the left.</p>
@@ -402,7 +409,7 @@ function DeploymentList({
   }
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 divide-y divide-slate-800 overflow-hidden">
+    <div className="control-surface divide-y divide-white/10 overflow-hidden rounded-3xl">
       {deployments.map((d) => {
         const color = d.brand_primary ?? d.primary_color ?? DEFAULT_PRIMARY
         const isSel = d.id === selectedId
@@ -561,7 +568,7 @@ function DetailPanel({
   const suspended = d.status === "suspended"
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-5">
+    <div className="control-surface space-y-5 rounded-3xl p-5">
       {/* header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
