@@ -88,7 +88,7 @@ export default function LoginPage() {
           <HourliLogo size="md" light />
           <div className="flex flex-1 flex-col justify-center">
             <blockquote className="text-3xl font-black text-white leading-tight" style={{ letterSpacing: "-0.03em" }}>
-              "Every extra hour,<br />finally counted."
+              &quot;Every extra hour,<br />finally counted.&quot;
             </blockquote>
             <p className="mt-5 text-sm leading-relaxed text-white/40">
               Join the teams that use Hourli to make sure every minute of extra effort is recognized and rewarded.
