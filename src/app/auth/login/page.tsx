@@ -12,6 +12,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [resetLoading, setResetLoading] = useState(false)
+  const [resetMessage, setResetMessage] = useState("")
   const [error, setError] = useState("")
 
   async function handleSubmit(e: React.FormEvent) {
@@ -44,6 +46,31 @@ export default function LoginPage() {
 
     router.push(profile.role === "admin" ? "/admin/reports" : "/worker")
     router.refresh()
+  }
+
+  async function handlePasswordReset() {
+    setError("")
+    setResetMessage("")
+
+    if (!email) {
+      setError("Enter your work email first, then request a reset link.")
+      return
+    }
+
+    setResetLoading(true)
+    const supabase = createClient()
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/reset-password`,
+    })
+
+    if (resetError) {
+      setError(resetError.message || "Could not send reset email.")
+      setResetLoading(false)
+      return
+    }
+
+    setResetMessage("If this email belongs to this workspace, a reset link has been sent.")
+    setResetLoading(false)
   }
 
   return (
@@ -108,7 +135,18 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Password</label>
+              <div className="flex items-center justify-between gap-3">
+                <label className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Password</label>
+                <button
+                  type="button"
+                  onClick={handlePasswordReset}
+                  disabled={resetLoading}
+                  className="text-xs font-semibold transition-colors hover:brightness-110 disabled:pointer-events-none disabled:opacity-60"
+                  style={{ color: "var(--primary)" }}
+                >
+                  {resetLoading ? "Sending..." : "Forgot password?"}
+                </button>
+              </div>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -134,6 +172,11 @@ export default function LoginPage() {
             {error && (
               <div className="rounded-xl p-3 text-sm" style={{ background: "color-mix(in oklch, var(--destructive) 10%, transparent)", color: "var(--destructive)" }}>
                 {error}
+              </div>
+            )}
+            {resetMessage && (
+              <div className="rounded-xl p-3 text-sm" style={{ background: "color-mix(in oklch, var(--primary) 10%, transparent)", color: "var(--primary)" }}>
+                {resetMessage}
               </div>
             )}
 

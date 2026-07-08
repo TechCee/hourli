@@ -51,7 +51,9 @@ async function lookupTenant(
  *  we only require a session. */
 async function handleControlRoute(request: NextRequest): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname
-  if (pathname === "/control/login") return NextResponse.next({ request })
+  if (pathname === "/control/login" || pathname === "/control/reset-password") {
+    return NextResponse.next({ request })
+  }
 
   const { supabase, getResponse } = createProxyClient(request)
   const { data: { user } } = await supabase.auth.getUser()

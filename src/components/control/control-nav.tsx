@@ -1,7 +1,7 @@
 "use client"
 import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
-import { LogOut, Building2, LayoutDashboard, Rocket, Users, Sparkles, Activity } from "lucide-react"
+import { LogOut, Building2, LayoutDashboard, Rocket, Users, Sparkles, Activity, KeyRound } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { HourliLogo } from "@/components/hourli-logo"
 
@@ -13,6 +13,7 @@ export function ControlNav({ userEmail }: { userEmail: string }) {
     { href: "/control/companies", label: "Companies", icon: Building2 },
     { href: "/control/deployments", label: "Deployments", icon: Rocket },
     { href: "/control/users", label: "Users", icon: Users },
+    { href: "/control/account", label: "Account", icon: KeyRound },
   ]
 
   async function handleSignOut() {

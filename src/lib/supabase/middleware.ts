@@ -51,12 +51,13 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
   const isAuthRoute = pathname.startsWith("/auth")
-  const isPublicRoute = pathname === "/" || isAuthRoute
+  const isPublicControlRoute = pathname === "/control/login" || pathname === "/control/reset-password"
+  const isPublicRoute = pathname === "/" || isAuthRoute || isPublicControlRoute
 
   // Only the entry auth pages bounce an already-signed-in user into the app.
   // Callback / set-password / confirm must stay reachable *with* a session so
   // an invited user can finish onboarding (verify link → set their password).
-  const isEntryAuthRoute = pathname === "/auth/login" || pathname === "/auth/register"
+  const isEntryAuthRoute = pathname === "/auth/login" || pathname === "/auth/register" || pathname === "/control/login"
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()

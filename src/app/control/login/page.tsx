@@ -21,6 +21,8 @@ function ControlLoginForm() {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [resetLoading, setResetLoading] = useState(false)
+  const [resetMessage, setResetMessage] = useState("")
   const [error, setError] = useState(
     searchParams.get("denied") ? "Access denied. This portal is restricted." : ""
   )
@@ -53,6 +55,31 @@ function ControlLoginForm() {
 
     router.push("/control")
     router.refresh()
+  }
+
+  async function handlePasswordReset() {
+    setError("")
+    setResetMessage("")
+
+    if (!email) {
+      setError("Enter your Control Centre email first, then request a reset link.")
+      return
+    }
+
+    setResetLoading(true)
+    const supabase = createClient()
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/control/reset-password`,
+    })
+
+    if (resetError) {
+      setError(resetError.message || "Could not send reset email.")
+      setResetLoading(false)
+      return
+    }
+
+    setResetMessage("If this email belongs to a Control Centre administrator, a reset link has been sent.")
+    setResetLoading(false)
   }
 
   return (
@@ -132,7 +159,17 @@ function ControlLoginForm() {
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-sm font-semibold text-slate-300">Password</label>
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="password" className="text-sm font-semibold text-slate-300">Password</label>
+                <button
+                  type="button"
+                  onClick={handlePasswordReset}
+                  disabled={resetLoading}
+                  className="text-xs font-semibold text-indigo-300 transition-colors hover:text-indigo-200 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {resetLoading ? "Sending…" : "Forgot password?"}
+                </button>
+              </div>
               <div className="relative">
                 <input
                   id="password"
@@ -157,6 +194,11 @@ function ControlLoginForm() {
             {error && (
               <div className="rounded-lg bg-red-950/50 border border-red-900/50 p-3">
                 <p className="text-sm text-red-400">{error}</p>
+              </div>
+            )}
+            {resetMessage && (
+              <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/30 p-3">
+                <p className="text-sm text-emerald-300">{resetMessage}</p>
               </div>
             )}
 
