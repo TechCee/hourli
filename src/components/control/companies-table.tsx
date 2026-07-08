@@ -181,9 +181,9 @@ export function CompaniesTable({
             const ct = counts[c.id] ?? { admins: 0, workers: 0 }
             const color = c.brand_primary ?? c.primary_color ?? "#6366f1"
             return (
-              <div key={c.id} className="p-4 flex items-start gap-3">
+              <div key={c.id} className="flex items-start gap-3 p-4">
                 <div
-                  className="h-10 w-10 rounded-xl flex items-center justify-center text-white font-black shrink-0"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white font-black shadow-lg shadow-black/20"
                   style={{ background: color }}
                 >
                   {c.name[0]?.toUpperCase() ?? "?"}
@@ -208,7 +208,7 @@ export function CompaniesTable({
                 <button
                   onClick={() => remove(c)}
                   disabled={!!deletingId || !!c.is_demo}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-red-600/10 text-red-300 hover:bg-red-600/20 text-xs font-semibold px-2 py-1.5 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-red-600/10 px-2 py-1.5 text-xs font-semibold text-red-300 transition-colors hover:bg-red-600/20 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {deletingId === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                 </button>

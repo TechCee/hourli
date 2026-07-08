@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Building2, Plus } from "lucide-react"
+import { Building2, Plus, Network, RadioTower, PauseCircle, FlaskConical, Users } from "lucide-react"
 import { serviceClient } from "@/lib/control-auth"
 import { CompaniesTable } from "@/components/control/companies-table"
 
@@ -26,15 +26,35 @@ export default async function ControlCompaniesPage() {
     else acc[p.company_id].workers++
     return acc
   }, {})
+  const rows = companies || []
+  const activeCount = rows.filter((c) => c.status !== "suspended").length
+  const suspendedCount = rows.filter((c) => c.status === "suspended").length
+  const demoCount = rows.filter((c) => c.is_demo).length
+  const memberCount = rows.reduce((sum, c) => {
+    const ct = countsByCompany[c.id] ?? { admins: 0, workers: 0 }
+    return sum + ct.admins + ct.workers
+  }, 0)
+  const summary = [
+    { label: "Live workspaces", value: activeCount, icon: RadioTower, tone: "text-emerald-300" },
+    { label: "Suspended", value: suspendedCount, icon: PauseCircle, tone: "text-amber-300" },
+    { label: "Demo tenants", value: demoCount, icon: FlaskConical, tone: "text-indigo-300" },
+    { label: "Members", value: memberCount, icon: Users, tone: "text-cyan-300" },
+  ]
 
   return (
     <div className="space-y-6">
-      <div className="control-surface rounded-3xl p-5 sm:p-6">
+      <div className="control-hero p-5 sm:p-6">
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-[linear-gradient(90deg,transparent,rgba(236,72,153,0.1))]" />
+        <div className="relative">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-xs font-bold text-indigo-100">
+            <Network className="h-3.5 w-3.5" />
+            Tenant registry
+          </div>
           <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">Companies</h1>
           <p className="mt-2 text-sm text-slate-400">
-            {(companies || []).length} registered {(companies || []).length === 1 ? "company" : "companies"} — new
+            {rows.length} registered {rows.length === 1 ? "company" : "companies"} — new
             companies are added when you provision a deployment
           </p>
         </div>
@@ -46,9 +66,24 @@ export default async function ControlCompaniesPage() {
           New deployment
         </Link>
         </div>
+        </div>
       </div>
 
-      {(companies || []).length === 0 ? (
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {summary.map((item) => (
+          <div key={item.label} className="control-surface control-metric rounded-3xl p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-2xl font-black text-white">{item.value}</p>
+                <p className="mt-1 text-xs font-medium text-slate-500">{item.label}</p>
+              </div>
+              <item.icon className={`h-5 w-5 ${item.tone}`} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {rows.length === 0 ? (
         <div className="control-surface rounded-3xl py-16 text-center">
           <Building2 className="mx-auto h-12 w-12 text-slate-700 mb-4" />
           <p className="text-white font-semibold">No companies yet</p>
@@ -59,7 +94,7 @@ export default async function ControlCompaniesPage() {
           </Link>
         </div>
       ) : (
-        <CompaniesTable companies={companies || []} counts={countsByCompany} />
+        <CompaniesTable companies={rows} counts={countsByCompany} />
       )}
     </div>
   )

@@ -10,6 +10,8 @@ import {
   PauseCircle,
   PlayCircle,
   Building2,
+  RadioTower,
+  Wand2,
 } from "lucide-react"
 import { PLAN_LIST, planLabel } from "@/lib/tenancy"
 
@@ -102,17 +104,21 @@ export function DeploymentsManager({
 
   return (
     <div className="space-y-6">
-      <div className="control-surface rounded-3xl p-5 sm:p-6">
-        <div className="flex items-start gap-4">
+      <div className="control-hero p-5 sm:p-6">
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-[linear-gradient(90deg,transparent,rgba(16,185,129,0.12))]" />
+        <div className="relative flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-400/10 text-indigo-200">
             <Rocket className="h-6 w-6" />
           </div>
           <div>
-        <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">Deployments</h1>
-        <p className="mt-2 text-sm text-slate-400">
-          Provision and manage tenant workspaces on{" "}
-          <span className="font-mono text-slate-300">{rootDomain}</span>
-        </p>
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-xs font-bold text-indigo-100">
+              <RadioTower className="h-3.5 w-3.5" />
+              Wildcard root: <span className="font-mono">{rootDomain}</span>
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">Deployment launchpad</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
+              Spin up branded tenant workspaces, send the first admin invite, and manage lifecycle state from one place.
+            </p>
           </div>
         </div>
       </div>
@@ -140,7 +146,7 @@ export function DeploymentsManager({
             ].map((s) => (
               <div
                 key={s.label}
-                className="control-surface rounded-3xl p-4 text-center"
+                className="control-surface rounded-3xl p-4 text-center transition-transform hover:-translate-y-1"
               >
                 <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
                 <p className="mt-1 text-xs font-medium text-slate-500">{s.label}</p>
@@ -168,7 +174,7 @@ export function DeploymentsManager({
             onSelect={setSelectedId}
           />
 
-          {selected && (
+          {selected ? (
             <DetailPanel
               key={selected.id}
               deployment={selected}
@@ -182,6 +188,20 @@ export function DeploymentsManager({
                 await loadList()
               }}
             />
+          ) : (
+            <div className="control-surface rounded-3xl p-6">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-indigo-300">
+                  <RadioTower className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-white">Select a deployment</h2>
+                  <p className="mt-1 max-w-md text-sm leading-relaxed text-slate-400">
+                    Choose a workspace from the fleet list to update branding, open the tenant URL, or change lifecycle state.
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -296,8 +316,8 @@ function CreateForm({
       className="control-surface space-y-4 rounded-3xl p-5"
     >
       <div className="flex items-center gap-2">
-        <Rocket className="h-4 w-4 text-indigo-400" />
-        <h2 className="font-semibold text-white text-sm">New client deployment</h2>
+        <Wand2 className="h-4 w-4 text-indigo-400" />
+        <h2 className="text-sm font-semibold text-white">New client deployment</h2>
       </div>
 
       <Field label="Company name">
@@ -409,7 +429,17 @@ function DeploymentList({
   }
 
   return (
-    <div className="control-surface divide-y divide-white/10 overflow-hidden rounded-3xl">
+    <div className="control-surface overflow-hidden rounded-3xl">
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Fleet</p>
+          <h2 className="mt-1 text-lg font-black text-white">Tenant workspaces</h2>
+        </div>
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold text-slate-300">
+          {deployments.length}
+        </span>
+      </div>
+      <div className="divide-y divide-white/10">
       {deployments.map((d) => {
         const color = d.brand_primary ?? d.primary_color ?? DEFAULT_PRIMARY
         const isSel = d.id === selectedId
@@ -417,8 +447,8 @@ function DeploymentList({
           <button
             key={d.id}
             onClick={() => onSelect(d.id)}
-            className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-              isSel ? "bg-slate-800" : "hover:bg-slate-800/50"
+            className={`group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
+              isSel ? "bg-white/[0.09] shadow-[inset_4px_0_0_rgba(129,140,248,0.95)]" : "hover:bg-white/[0.05]"
             }`}
           >
             {d.logo_url ? (
@@ -445,7 +475,13 @@ function DeploymentList({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 font-mono truncate">{d.subdomain}</p>
+              <p className="truncate font-mono text-xs text-slate-400">{d.subdomain}</p>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full rounded-full ${d.status === "active" ? "bg-emerald-400" : "bg-amber-400"}`}
+                  style={{ width: d.status === "active" ? "100%" : "42%" }}
+                />
+              </div>
             </div>
             <div className="shrink-0 text-right">
               <StatusPill status={d.status} />
@@ -454,6 +490,7 @@ function DeploymentList({
           </button>
         )
       })}
+      </div>
     </div>
   )
 }
